@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:taskmaster-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+taskmaster:
+  jwt:
+    secret: dGVzdC1vbmx5LXNlY3JldC1mb3ItdGhlLWp1bml0LXN1aXRlLTAxMjM0NTY3ODk=
+  storage:
+    dir: target/test-attachments
