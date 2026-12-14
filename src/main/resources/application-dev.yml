@@ -1,0 +1,11 @@
+# Dev profile: in-memory H2 in PostgreSQL mode, so nothing needs to be installed. Data is lost on restart.
+spring:
+  datasource:
+    url: jdbc:h2:mem:taskmaster;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+taskmaster:
+  jwt:
+    # dev only, production reads JWT_SECRET
+    secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLTMyYnl0ZXMh}

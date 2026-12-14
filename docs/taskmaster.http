@@ -1,0 +1,183 @@
+### Requests for the VS Code REST Client extension.
+### Run them in order, later ones use ids and tokens from earlier responses.
+
+@baseUrl = http://localhost:8080/api/v1
+@aliceEmail = alice@example.com
+@bobEmail = bob@example.com
+@password = Passw0rd!
+
+### Register Alice
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{aliceEmail}}", "password": "{{password}}", "fullName": "Alice" }
+
+### Register Bob
+# @name registerBob
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{bobEmail}}", "password": "{{password}}", "fullName": "Bob" }
+
+### Login as Alice
+# @name loginAlice
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{aliceEmail}}", "password": "{{password}}" }
+
+### Login as Bob
+# @name loginBob
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{bobEmail}}", "password": "{{password}}" }
+
+@alice = {{loginAlice.response.body.accessToken}}
+@bob = {{loginBob.response.body.accessToken}}
+@bobId = {{registerBob.response.body.id}}
+
+### My profile
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{alice}}
+
+### Update my profile
+PATCH {{baseUrl}}/users/me
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "bio": "Team lead" }
+
+### Create a team
+# @name team
+POST {{baseUrl}}/teams
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "name": "Launch squad", "description": "Everything for the v2 launch" }
+
+@teamId = {{team.response.body.id}}
+
+### Invite Bob
+# @name invite
+POST {{baseUrl}}/teams/{{teamId}}/invitations
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "email": "{{bobEmail}}" }
+
+### Bob: my pending invitations
+GET {{baseUrl}}/invitations
+Authorization: Bearer {{bob}}
+
+### Bob accepts
+POST {{baseUrl}}/invitations/{{invite.response.body.id}}/accept
+Authorization: Bearer {{bob}}
+
+### (alternative) join with the team's join code
+POST {{baseUrl}}/teams/join
+Authorization: Bearer {{bob}}
+Content-Type: application/json
+
+{ "joinCode": "{{team.response.body.joinCode}}" }
+
+### Team members
+GET {{baseUrl}}/teams/{{teamId}}/members
+Authorization: Bearer {{alice}}
+
+### Create a task in the team, assigned to Bob
+# @name task
+POST {{baseUrl}}/tasks
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{
+  "title": "Prepare launch checklist",
+  "description": "List every step for go-live.",
+  "dueDate": "2030-01-15",
+  "priority": "HIGH",
+  "teamId": {{teamId}},
+  "assigneeId": {{bobId}}
+}
+
+@taskId = {{task.response.body.id}}
+
+### Get the task
+GET {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{alice}}
+
+### Update (partial)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Authorization: Bearer {{bob}}
+Content-Type: application/json
+
+{ "status": "IN_PROGRESS" }
+
+### Re-assign (null unassigns)
+PUT {{baseUrl}}/tasks/{{taskId}}/assignee
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "assigneeId": {{bobId}} }
+
+### List / filter / search / sort / paginate
+GET {{baseUrl}}/tasks?status=IN_PROGRESS&teamId={{teamId}}&q=checklist&dueFrom=2030-01-01&dueTo=2030-12-31&sort=dueDate,asc&page=0&size=20
+Authorization: Bearer {{alice}}
+
+### Tasks assigned to me
+GET {{baseUrl}}/tasks/assigned-to-me
+Authorization: Bearer {{bob}}
+
+### Comment
+POST {{baseUrl}}/tasks/{{taskId}}/comments
+Authorization: Bearer {{bob}}
+Content-Type: application/json
+
+{ "body": "On it - draft by tomorrow" }
+
+### List comments
+GET {{baseUrl}}/tasks/{{taskId}}/comments
+Authorization: Bearer {{alice}}
+
+### Upload an attachment (multipart, field name "file")
+POST {{baseUrl}}/tasks/{{taskId}}/attachments
+Authorization: Bearer {{bob}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="notes.txt"
+Content-Type: text/plain
+
+launch notes
+--boundary--
+
+### List attachments (use downloadUrl from the response to download)
+GET {{baseUrl}}/tasks/{{taskId}}/attachments
+Authorization: Bearer {{alice}}
+
+### Task summary
+GET {{baseUrl}}/tasks/{{taskId}}/summary
+Authorization: Bearer {{alice}}
+
+### Draft a description
+POST {{baseUrl}}/ai/description-draft
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "title": "Set up CI", "notes": "GitHub Actions, run tests on every push" }
+
+### Mark completed
+POST {{baseUrl}}/tasks/{{taskId}}/complete
+Authorization: Bearer {{bob}}
+
+### Notifications stream (SSE), easier to test with curl -N
+GET {{baseUrl}}/notifications/stream
+Authorization: Bearer {{bob}}
+
+### Logout (the token stops working immediately)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{alice}}
+
+### This now returns 401
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{alice}}

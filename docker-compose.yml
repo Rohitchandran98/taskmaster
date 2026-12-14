@@ -1,0 +1,39 @@
+# PostgreSQL + the API with prod settings.
+#   cp .env.example .env   (then set JWT_SECRET)
+#   docker compose up -d --build
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: taskmaster
+      POSTGRES_USER: taskmaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskmaster}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskmaster -d taskmaster"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/taskmaster
+      DB_USERNAME: taskmaster
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-taskmaster}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
+    ports:
+      - "8080:8080"
+    volumes:
+      - attachments:/data/attachments
+
+volumes:
+  pgdata:
+  attachments:
